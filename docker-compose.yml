@@ -1,0 +1,76 @@
+services:
+  gym-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+
+    env_file:
+      - path: .env
+        format: raw
+
+    volumes:
+      - gym-db-data:/var/opt/mssql
+
+    networks:
+      - gym-network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          SQLCMDPASSWORD="$${MSSQL_SA_PASSWORD}"
+          /opt/mssql-tools18/bin/sqlcmd
+          -S localhost -U sa -C -b -Q "SELECT 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  gym-app:
+    image: gym-app:v1
+    build: .
+
+    env_file:
+      - path: .env.app
+        format: raw
+
+    expose:
+      - "8080"
+
+    networks:
+      - gym-network
+
+    volumes:
+      - gym-app-uploads:/app/wwwroot/Files/Images
+      - gym-app-keys:/root/.aspnet/DataProtection-Keys
+
+    depends_on:
+      gym-db:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:alpine
+
+    ports:
+      - "127.0.0.1:8081:80"
+
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+    networks:
+      - gym-network
+
+    depends_on:
+      - gym-app
+
+
+volumes:
+  gym-db-data:
+    external: true
+
+  gym-app-uploads:
+    external: true
+
+  gym-app-keys:
+    external: true
+networks:
+  gym-network:
+    driver: bridge
