@@ -480,3 +480,12 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+
+# DevOps - Environment variables
+.env
+.env.*
+
+# Allow environment templates
+!.env.example
+!.env.app.example
